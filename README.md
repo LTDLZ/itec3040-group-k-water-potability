@@ -3,14 +3,14 @@
 ITEC 3040 Final Project · Group K
 
 We use water-quality measurements to predict the recorded potability
-label and compare classification models. Our planned Streamlit app
-will let users explore the data and try sample predictions. This
+label and compare classification models. The Streamlit app lets users
+explore the data and model results and try sample predictions. This
 project is for educational use and cannot replace laboratory testing.
 
 ## Dataset
 
-Download `water_potability.csv` from the
-[Kaggle Water Quality dataset](https://www.kaggle.com/datasets/adityakadiwal/water-potability).
+`water_potability.csv` is included in the repository root. The original
+dataset is available on [Kaggle](https://www.kaggle.com/datasets/adityakadiwal/water-potability).
 
 ## Project Report
 
@@ -29,12 +29,12 @@ Use the [shared Google Doc](https://docs.google.com/document/d/1gO0KoELg8l9ygaZ5
 
 ### Train the models
 
-Run these commands from the repository root on a branch containing
-`train_models.py`. Keep `water_potability.csv` next to that script. If the
-CSV is missing, download it using the dataset link above.
+Run these commands from the repository root. Keep `water_potability.csv`
+next to `train_models.py`.
 
 The training workflow was verified on Windows (64-bit) with Python 3.14.6.
-`requirements.txt` pins the packages from that environment.
+`requirements.txt` includes the dependencies for training, evaluation,
+and the Streamlit app.
 
 Windows (PowerShell):
 
@@ -68,6 +68,23 @@ With the assigned CSV, expect 2,293 training samples,
 Rerunning the script replaces the saved models and
 prediction outputs listed above in the current checkout.
 
-These instructions cover preprocessing and model training. The
-Streamlit app has its own setup and run steps, which will be documented
-after integration testing.
+### Run the Streamlit app
+
+After training, start the app from the repository root using the same
+virtual environment. The app reads `water_potability.csv`, the saved
+models in `models/`, and `results/predictions.csv`.
+
+Windows (PowerShell)
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+macOS or Linux
+
+```bash
+./.venv/bin/python -m streamlit run app.py
+```
+
+Open [http://localhost:8501](http://localhost:8501) in your browser.
+To stop the app, press `Ctrl+C` in the terminal.
