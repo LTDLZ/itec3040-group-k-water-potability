@@ -23,7 +23,7 @@ sns.set_theme(style="whitegrid", context="notebook")
 missing = M.missing_files()
 if missing:
     st.error("Missing project files: " + ", ".join(missing) +
-             ". Keep the folder structure from the zip (data/, models/, results/).")
+             ". Keep the files and folders from the zip together (water_potability.csv, models/, results/).")
     st.stop()
 
 
@@ -79,7 +79,7 @@ page = st.sidebar.radio(
 if res["retrained"]:
     st.sidebar.warning(
         f"Saved .joblib models can't run on scikit-learn {res['sklearn']}, so the models were rebuilt here with the "
-        "same recipe as scripts/train_models.py. Predict and feature-importance use the rebuilt models; "
+        "same recipe as train_models.py. Predict and feature-importance use the rebuilt models; "
         "metrics still come from results/predictions.csv. Details on the Overview page."
     )
 st.sidebar.caption(
@@ -105,7 +105,7 @@ def page_overview():
     y = res["y_test"]
     acc = {n: M.metrics_at(y, res["proba"][n])["Accuracy"] for n in model_names}
     val_acc = {n: M.metrics_at(res["y_val"], res["val_proba"][n])["Accuracy"] for n in model_names}
-    best = max(scored, key=lambda n: val_acc[n])  # selected on validation accuracy, as in scripts/train_models.py
+    best = max(scored, key=lambda n: val_acc[n])  # selected on validation accuracy, as in train_models.py
     st.subheader("Headline result")
     st.write(
         f"**{best}** has the highest validation accuracy ({val_acc[best]:.1%}), so it is the selected model. "
@@ -140,16 +140,16 @@ def page_overview():
         st.markdown(
             "- `models/*.joblib` - fitted baseline, logistic regression and random forest pipelines\n"
             f"- `results/predictions.csv` - their predicted classes and probabilities on the {len(res['y_test'])} test samples\n"
-            "- `scripts/train_models.py` and `scripts/DataPreprocess.py` - the scripts that produced both "
+            "- `train_models.py` and `DataPreprocess.py` - the scripts that produced both "
             f"(70/15/15 stratified split: {len(res['X_train'])} train / {len(res['X_val'])} validation / "
             f"{len(res['X_test'])} test, `random_state=42`)\n"
-            "- `data/water_potability.csv` - the dataset"
+            "- `water_potability.csv` - the dataset"
         )
         ok = all(res["check"].values())
         if res["retrained"]:
             st.write(
                 f"⚠️ The saved `.joblib` files could not be used with scikit-learn {res['sklearn']} "
-                f"(`{res['load_error'][:150]}`), so the models were rebuilt from `scripts/train_models.py`'s recipe "
+                f"(`{res['load_error'][:150]}`), so the models were rebuilt from `train_models.py`'s recipe "
                 "(same split and settings). "
                 + ("They reproduce predictions.csv exactly." if ok else
                    "They match predictions.csv closely but not exactly, which is expected across scikit-learn versions.")
@@ -300,7 +300,7 @@ def page_models():
     if st.checkbox("Run 5-fold cross-validation (a few seconds the first time)"):
         cv = get_cv()
         st.dataframe((cv * 100).round(2).rename(columns=lambda c: c + " %"))
-        st.caption(f"Stratified 5-fold CV on the {len(res['X_train']):,} training samples, as in scripts/train_models.py. "
+        st.caption(f"Stratified 5-fold CV on the {len(res['X_train']):,} training samples, as in train_models.py. "
                    "The validation and test sets are not used here.")
 
 
