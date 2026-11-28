@@ -74,7 +74,7 @@ scored = [n for n in model_names if n != BASELINE]
 st.sidebar.title("💧 Water Potability")
 page = st.sidebar.radio(
     "Go to",
-    ["Overview", "Explore the data", "Model performance", "Predict a sample", "Cohort explorer"],
+    ["Overview", "Explore the data", "Model performance", "Evaluation report", "Predict a sample", "Cohort explorer"],
 )
 if res["retrained"]:
     st.sidebar.warning(
@@ -129,6 +129,7 @@ def page_overview():
     st.markdown(
         "- **Explore the data** - class balance, missing values, distributions, correlations.\n"
         "- **Model performance** - compare the saved models, move the decision threshold, see the confusion matrix, ROC curves, feature importance and cross-validation.\n"
+        "- **Evaluation report** - the team's saved evaluation tables and figures (metrics, confusion matrices, ROC curves, feature importance), checked against the live calculations.\n"
         "- **Predict a sample** - enter water measurements and get a predicted probability from a saved model.\n"
         "- **Cohort explorer** - filter samples by measurement ranges, see how the potable share changes and how the models do on that cohort."
     )
@@ -143,6 +144,7 @@ def page_overview():
             "- `train_models.py` and `DataPreprocess.py` - the scripts that produced both "
             f"(70/15/15 stratified split: {len(res['X_train'])} train / {len(res['X_val'])} validation / "
             f"{len(res['X_test'])} test, `random_state=42`)\n"
+            "- `evaluate_models.py` and `results/evaluation/` - the team's evaluation script and its saved tables and figures\n"
             "- `water_potability.csv` - the dataset"
         )
         ok = all(res["check"].values())
@@ -304,6 +306,68 @@ def page_models():
                    "The validation and test sets are not used here.")
 
 
+# ================================================================= EVALUATION REPORT
+def page_evaluation():
+    st.title("Evaluation report")
+    st.write(
+        "The tables and figures below were produced by the team's `evaluate_models.py` from "
+        f"`results/predictions.csv` ({len(res['y_test'])} test samples, fixed threshold 0.5). They are static images; "
+        "use **Model performance** for the interactive version where you can change the model, split and threshold."
+    )
+    ed = M.EVAL_DIR
+    metrics_file = ed / "evaluation_metrics.csv"
+    if not metrics_file.exists():
+        st.info("No saved evaluation files found. Run `python evaluate_models.py` to create `results/evaluation/`.")
+        return
+
+    # ---- metrics table + check against the live calculation
+    st.subheader("Model comparison")
+    em = pd.read_csv(metrics_file).set_index("Model")
+    st.dataframe(em.round(3).style.highlight_max(axis=0, color="#cfe8cf"))
+    live = pd.DataFrame({n: M.metrics_at(res["y_test"], res["proba"][n]) for n in model_names}).T
+    cols = {"Accuracy": "Accuracy", "Precision": "Precision", "Recall": "Recall", "F1": "F1-score", "ROC AUC": "ROC-AUC"}
+    ok = all(np.isclose(em.loc[n, cols[k]], live.loc[n, k], atol=1e-9)
+             for n in em.index if n in live.index for k in cols)
+    st.write(("✅ " if ok else "⚠️ ") + "The saved table " +
+             ("matches" if ok else "does NOT match") + " the live calculation from predictions.csv.")
+    st.download_button("Download evaluation_metrics.csv", metrics_file.read_bytes(),
+                       "evaluation_metrics.csv", "text/csv")
+
+    # ---- confusion matrices
+    st.subheader("Confusion matrices")
+    c = st.columns(3)
+    for ctl, n in zip(c, model_names):
+        img = ed / f"confusion_matrix_{n.lower().replace(' ', '_').replace('-', '_')}.png"
+        if img.exists():
+            ctl.image(img.read_bytes(), caption=n)
+        else:
+            ctl.info(f"Missing {img.name}")
+
+    # ---- ROC + feature importance
+    left, right = st.columns(2)
+    with left:
+        st.subheader("ROC curves")
+        roc = ed / "roc_curve_comparison.png"
+        if roc.exists():
+            st.image(roc.read_bytes())
+        st.caption("A curve close to the dashed diagonal means the model barely beats random guessing.")
+    with right:
+        st.subheader("Random forest feature importance")
+        fi_img = ed / "random_forest_feature_importance.png"
+        if fi_img.exists():
+            st.image(fi_img.read_bytes())
+    fi_file = ed / "feature_importance.csv"
+    if fi_file.exists():
+        fi = pd.read_csv(fi_file)
+        st.dataframe(fi.round(4), hide_index=True)
+        spread = fi["Importance"].max() - fi["Importance"].min()
+        st.caption(
+            f"The importances are close together (range {spread:.3f}), so no single measurement dominates. "
+            "Importance shows what the model relies on, not what causes potability.")
+        st.download_button("Download feature_importance.csv", fi_file.read_bytes(),
+                           "feature_importance.csv", "text/csv")
+
+
 # ================================================================= PREDICT
 def page_predict():
     st.title("Predict a sample")
@@ -428,5 +492,5 @@ def page_cohort():
     st.download_button("Download cohort as CSV", sub.to_csv(index=False).encode(), "cohort.csv", "text/csv")
 
 
-{"Overview": page_overview, "Explore the data": page_eda, "Model performance": page_models,
+{"Overview": page_overview, "Explore the data": page_eda, "Model performance": page_models, "Evaluation report": page_evaluation,
  "Predict a sample": page_predict, "Cohort explorer": page_cohort}[page]()
