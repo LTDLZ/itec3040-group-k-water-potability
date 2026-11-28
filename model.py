@@ -1,7 +1,7 @@
 """Loads the team's saved models and predictions for the Water Potability dashboard.
 
 Nothing is trained here: the models in models/*.joblib and the test-set predictions in
-results/predictions.csv were produced by scripts/train_models.py (70/15/15 stratified split,
+results/predictions.csv were produced by train_models.py (70/15/15 stratified split,
 random_state=42). This module only loads them, rebuilds the same split, and computes metrics.
 
 Run `python model.py` for a quick consistency check without the UI.
@@ -29,12 +29,12 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 
 ROOT = Path(__file__).parent
-DATA_PATH = ROOT / "data" / "water_potability.csv"
+DATA_PATH = ROOT / "water_potability.csv"
 MODEL_DIR = ROOT / "models"
 PRED_PATH = ROOT / "results" / "predictions.csv"
 
 TARGET = "Potability"
-RANDOM_STATE = 42  # same as scripts/train_models.py
+RANDOM_STATE = 42  # same as train_models.py
 
 # display name -> (model file, predicted-class column, probability column in predictions.csv)
 MODEL_FILES = {
@@ -68,7 +68,7 @@ def load_data(path=DATA_PATH) -> pd.DataFrame:
 
 
 def split_data(df: pd.DataFrame):
-    """Same cleaning and 70/15/15 stratified split as scripts/DataPreprocess.py (seed 42).
+    """Same cleaning and 70/15/15 stratified split as DataPreprocess.py (seed 42).
 
     Returns X_train, X_val, X_test, y_train, y_val, y_test.
     """
@@ -89,7 +89,7 @@ def load_models() -> dict:
 
 
 def train_models(X_train, y_train) -> dict:
-    """Rebuild the three models exactly as scripts/train_models.py does (fallback only)."""
+    """Rebuild the three models exactly as train_models.py does (fallback only)."""
     def imputer():
         return ("imputer", SimpleImputer(strategy="median"))
     models = {
@@ -166,7 +166,7 @@ def feature_importance(est) -> pd.Series:
 
 
 def cv_accuracy(models: dict, X_train, y_train) -> pd.DataFrame:
-    """5-fold stratified cross-validation on the training split only (as in scripts/train_models.py)."""
+    """5-fold stratified cross-validation on the training split only (as in train_models.py)."""
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
     rows = {}
     for name, est in models.items():
