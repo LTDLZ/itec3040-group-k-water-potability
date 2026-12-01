@@ -32,6 +32,7 @@ ROOT = Path(__file__).parent
 DATA_PATH = ROOT / "water_potability.csv"
 MODEL_DIR = ROOT / "models"
 PRED_PATH = ROOT / "results" / "predictions.csv"
+EVAL_DIR = ROOT / "results" / "evaluation"  # static figures/tables from evaluate_models.py (optional)
 
 TARGET = "Potability"
 RANDOM_STATE = 42  # same as train_models.py
